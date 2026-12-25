@@ -1,0 +1,13 @@
+enable
+configure terminal
+hostname R-HUB
+
+interface gigabitEthernet0/0
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+exit
+
+interface gigabitEthernet0/1
+ ip address 172.16.0.2 255.255.255.252
+ no shutdown
+exit
