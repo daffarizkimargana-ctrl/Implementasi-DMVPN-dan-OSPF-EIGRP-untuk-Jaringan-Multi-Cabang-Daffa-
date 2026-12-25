@@ -1,3 +1,4 @@
+KONFIGURASI INTERFACE
 enable
 configure terminal
 hostname R-HUB
@@ -10,4 +11,76 @@ exit
 interface gigabitEthernet0/1
  ip address 172.16.0.2 255.255.255.252
  no shutdown
+exit
+
+
+KONFIGURASI IPSEC
+crypto isakmp policy 10
+ encryption aes 256
+ hash sha
+ authentication pre-share
+ group 14
+exit
+
+crypto isakmp key Dmvpn123 address 0.0.0.0 0.0.0.0
+
+crypto ipsec transform-set DMVPN-SET esp-aes 256 esp-sha-hmac
+
+ mode transport
+exit
+
+crypto ipsec profile DMVPN-PROFILE
+ set transform-set DMVPN-SET
+exit
+
+KONFIGURASI DMVPN HUB
+interface tunnel0
+ ip address 10.10.10.1 255.255.255.0
+ no ip redirects
+ ip nhrp authentication dmvpn123
+ ip nhrp network-id 100
+ ip nhrp map multicast dynamic
+ tunnel source gigabitEthernet0/0
+ tunnel mode gre multipoint
+ tunnel key 100
+ tunnel protection ipsec profile DMVPN-PROFILE
+ no shutdown
+exit
+
+KONGFIGURASI EIGRP
+router eigrp 100
+ no auto-summary
+ network 10.10.10.0 0.0.0.255
+ no passive-interface tunnel0
+exit
+
+KONFIGURASI OSPF
+router ospf 10
+ network 172.16.0.0 0.0.0.3 area 0
+exit
+
+REDISTRIBUTE EIGRP DAN OSPF
+route-map EIGRP-TO-OSPF deny 10
+ match tag 10
+exit
+
+route-map EIGRP-TO-OSPF permit 20
+ set tag 100
+exit
+
+route-map OSPF-TO-EIGRP deny 10
+ match tag 100
+exit
+
+route-map OSPF-TO-EIGRP permit 20
+ set tag 10
+exit
+
+MEMASUKAN REDISTRIBUTE 
+router ospf 10
+ redistribute eigrp 100 subnets route-map EIGRP-TO-OSPF
+exit
+
+router eigrp 100
+ redistribute ospf 10 metric 100000 100 255 1 1500 route-map OSPF-TO-EIGRP
 exit
