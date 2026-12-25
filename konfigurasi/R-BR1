@@ -1,0 +1,56 @@
+enable
+configure terminal
+hostname R-BR1
+
+interface gigabitEthernet0/0
+ ip address 198.51.100.2 255.255.255.0
+ no shutdown
+exit
+
+interface gigabitEthernet0/1
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+exit
+
+KONFIGURASI IPSEC
+crypto isakmp policy 10
+ encryption aes 256
+ hash sha
+ authentication pre-share
+ group 14
+exit
+
+crypto isakmp key Dmvpn123 address 0.0.0.0 0.0.0.0
+
+crypto ipsec transform-set DMVPN-SET esp-aes 256 esp-sha-hmac
+ mode transport
+exit
+
+crypto ipsec profile DMVPN-PROFILE
+ set transform-set DMVPN-SET
+exit
+
+DMVPN SPOOKE
+interface tunnel0
+ ip address 10.10.10.2 255.255.255.0
+ no ip redirects
+ ip nhrp authentication dmvpn123
+ ip nhrp network-id 100
+ ip nhrp map 10.10.10.1 198.51.100.1
+ ip nhrp map multicast 198.51.100.1
+ ip nhrp nhs 10.10.10.1
+ tunnel source gigabitEthernet0/0
+ tunnel mode gre multipoint
+ tunnel key 100
+ tunnel protection ipsec profile DMVPN-PROFILE
+ no shutdown
+exit
+
+KONFIGURASI EIGRP
+router eigrp 100
+ no auto-summary
+ network 10.10.10.0 0.0.0.255
+ network 192.168.20.0 0.0.0.255
+ passive-interface gigabitEthernet0/1
+ no passive-interface tunnel0
+exit
